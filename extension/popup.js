@@ -1,0 +1,5 @@
+const enabled=document.getElementById("enabled"),count=document.getElementById("count"),status=document.getElementById("status");
+async function refresh(){const settings=await chrome.storage.local.get("trackingEnabled");enabled.checked=settings.trackingEnabled===true;chrome.runtime.sendMessage({type:"DSEC_STATS"},r=>{if(chrome.runtime.lastError){status.textContent="Vault unavailable.";return;}count.textContent=String(r?.count??0);});}
+enabled.addEventListener("change",async()=>{await chrome.storage.local.set({trackingEnabled:enabled.checked});status.textContent=enabled.checked?"Local capture enabled.":"Local capture disabled.";});
+document.getElementById("wipe").addEventListener("click",()=>{if(!confirm("Delete the vault key and all encrypted records on this browser?"))return;chrome.runtime.sendMessage({type:"DSEC_WIPE"},r=>{if(r?.ok){count.textContent="0";status.textContent="Local vault wiped.";}else status.textContent="Wipe failed. Retry after closing extension windows.";});});
+void refresh();
