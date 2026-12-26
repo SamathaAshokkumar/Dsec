@@ -4,7 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 
 type Campaign = {
-  id: string; name: string; brand_name: string; target_category: string;
+  id: string; owner_id: string; name: string; brand_name: string; target_category: string;
   base_reward_paise: number; max_slots: number;
   status: "draft" | "active" | "paused" | "completed"; created_at: string;
 };
@@ -29,17 +29,21 @@ export default function App() {
   }, []);
 
   const loadCampaigns = useCallback(async () => {
-    if (!supabase) return;
+    if (!supabase || !session?.user.id) {
+      setCampaigns([]);
+      return;
+    }
     setLoading(true);
     const { data, error } = await supabase.from("campaigns")
-      .select("id,name,brand_name,target_category,base_reward_paise,max_slots,status,created_at")
+      .select("id,owner_id,name,brand_name,target_category,base_reward_paise,max_slots,status,created_at")
+      .eq("owner_id", session.user.id)
       .order("created_at", { ascending: false }).limit(50);
     if (error) setNotice(error.message);
     else setCampaigns((data ?? []) as Campaign[]);
     setLoading(false);
-  }, []);
+  }, [session?.user.id]);
 
-  useEffect(() => { void loadCampaigns(); }, [loadCampaigns, session?.user.id]);
+  useEffect(() => { void loadCampaigns(); }, [loadCampaigns]);
   const activeCount = useMemo(() => campaigns.filter((c) => c.status === "active").length, [campaigns]);
 
   async function sendMagicLink(event: FormEvent<HTMLFormElement>) {
