@@ -8,6 +8,7 @@ type BackupFile = {
   format: "dsec-key-backup";
   version: 1;
   campaignId: string;
+  publicKey: string;
   kdf: { name: "PBKDF2"; hash: "SHA-256"; iterations: number; salt: string };
   cipher: { name: "AES-GCM"; iv: string; ciphertext: string };
 };
@@ -107,6 +108,7 @@ export async function createBrandKeyBackup(
     format: "dsec-key-backup",
     version: 1,
     campaignId,
+    publicKey: toBase64Url(publicSpki),
     kdf: { name: "PBKDF2", hash: "SHA-256", iterations: ITERATIONS, salt: toBase64Url(salt) },
     cipher: { name: "AES-GCM", iv: toBase64Url(iv), ciphertext: toBase64Url(new Uint8Array(encryptedPrivateKey)) },
   };
@@ -127,12 +129,15 @@ export async function createBrandKeyBackup(
   };
 }
 
-export async function importBrandKeyBackup(file: File, passphrase: string): Promise<string> {
+export async function importBrandKeyBackup(file: File, passphrase: string, expectedPublicKey?: string | null): Promise<string> {
   if (passphrase.length < 12) throw new Error("Use the passphrase created with this backup.");
   if (file.size > 64 * 1024) throw new Error("Key backup file is unexpectedly large.");
   const backup = JSON.parse(await file.text()) as BackupFile;
   if (backup.format !== "dsec-key-backup" || backup.version !== 1 ||
-      !/^[0-9a-f-]{36}$/i.test(backup.campaignId) ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(backup.campaignId) ||
+      typeof backup.publicKey !== "string" || backup.publicKey.length < 100 || backup.publicKey.length > 4096 ||
+      !/^[A-Za-z0-9_-]+$/.test(backup.publicKey) ||
+      (expectedPublicKey && backup.publicKey !== expectedPublicKey) ||
       backup.kdf?.name !== "PBKDF2" || backup.kdf.hash !== "SHA-256" ||
       backup.kdf.iterations !== ITERATIONS || backup.cipher?.name !== "AES-GCM") {
     throw new Error("This is not a supported Dsec key backup.");
