@@ -101,10 +101,12 @@ export async function createBrandKeyBackup(
 
   const publicSpki = new Uint8Array(await crypto.subtle.exportKey("spki", pair.publicKey));
   const privatePkcs8 = new Uint8Array(await crypto.subtle.exportKey("pkcs8", pair.privateKey));
+  const publicKey = toBase64Url(publicSpki);
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const backupKey = await deriveBackupKey(passphrase, salt);
-  const aad = encoder.encode("dsec-key-backup:v1:" + campaignId);
+  // Bind the backup's public-key metadata to its encrypted private-key bytes.
+  const aad = encoder.encode("dsec-key-backup:v1:" + campaignId + ":" + publicKey);
   const encryptedPrivateKey = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv: toArrayBuffer(iv), additionalData: toArrayBuffer(aad), tagLength: 128 },
     backupKey,
@@ -114,7 +116,7 @@ export async function createBrandKeyBackup(
     format: "dsec-key-backup",
     version: 1,
     campaignId,
-    publicKey: toBase64Url(publicSpki),
+    publicKey,
     kdf: { name: "PBKDF2", hash: "SHA-256", iterations: ITERATIONS, salt: toBase64Url(salt) },
     cipher: { name: "AES-GCM", iv: toBase64Url(iv), ciphertext: toBase64Url(new Uint8Array(encryptedPrivateKey)) },
   };
@@ -155,7 +157,7 @@ export async function importBrandKeyBackup(file: File, passphrase: string, expec
     throw new Error("The key backup file is incomplete or invalid.");
   }
   const backupKey = await deriveBackupKey(passphrase, salt);
-  const aad = encoder.encode("dsec-key-backup:v1:" + backup.campaignId);
+  const aad = encoder.encode("dsec-key-backup:v1:" + backup.campaignId + ":" + backup.publicKey);
   let privatePkcs8: ArrayBuffer;
   try {
     privatePkcs8 = await crypto.subtle.decrypt(
