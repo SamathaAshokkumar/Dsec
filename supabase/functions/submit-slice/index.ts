@@ -147,7 +147,7 @@ async function handleChallenge(admin: RelayClient, body: Record<string, unknown>
     return response({ error: "challenge_rate_limited" }, 429, { "Retry-After": "600" });
   }
   const bitsRaw = Number(Deno.env.get("DSEC_POW_DIFFICULTY_BITS") ?? "12");
-  const difficultyBits = Number.isInteger(bitsRaw) ? Math.min(20, Math.max(12, bitsRaw)) : 12;
+  const difficultyBits = Number.isInteger(bitsRaw) ? Math.min(18, Math.max(12, bitsRaw)) : 12;
   const nonce = b64url(crypto.getRandomValues(new Uint8Array(32)));
   const { data, error } = await admin.rpc("issue_dsec_pow_challenge", {
     p_campaign_id: body.campaign_id,
