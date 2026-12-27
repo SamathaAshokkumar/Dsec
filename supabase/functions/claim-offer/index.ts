@@ -49,53 +49,55 @@ Deno.serve(async (request: Request) => {
   let body: Record<string, unknown>;
   try {
     const raw = await request.text();
-    if (raw.length > 2048) return response({ error: "request_too_large" }, 413);
+    if (raw.length > 8192) return response({ error: "request_too_large" }, 413);
     body = JSON.parse(raw);
   } catch {
     return response({ error: "invalid_json" }, 400);
   }
-  if (typeof body.token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(body.token)) {
-    return response({ offer: null });
+  if (!body || typeof body !== "object" || Array.isArray(body) ||
+      !Array.isArray(body.tokens) || body.tokens.length < 1 || body.tokens.length > 50 ||
+      !body.tokens.every((token) => typeof token === "string" && /^[A-Za-z0-9_-]{43}$/.test(token))) {
+    return response({ error: "invalid_tokens" }, 400);
   }
 
   const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
   try {
     const rateKey = await hmac("claim:" + ip, pepper);
     const { data: allowed, error: rateError } = await admin.rpc("consume_dsec_rate_limit", {
-      p_rate_key: rateKey, p_limit: 60, p_window_seconds: 3600,
+      p_rate_key: rateKey, p_limit: 30, p_window_seconds: 3600,
     });
     if (rateError) return response({ error: "rate_limit_service_unavailable" }, 503);
     if (allowed !== true) return response({ error: "rate_limited" }, 429, { "Retry-After": "3600" });
 
-    const blindTokenHash = await hashToken(body.token);
-    const { data: submission, error: submissionError } = await admin
+    const hashes = [...new Set(await Promise.all((body.tokens as string[]).map(hashToken)))];
+    const { data: submissions, error: submissionError } = await admin
       .from("campaign_submissions")
-      .select("id,campaign_id,expires_at")
-      .eq("blind_token_hash", blindTokenHash)
-      .gt("expires_at", new Date().toISOString())
-      .maybeSingle();
+      .select("id")
+      .in("blind_token_hash", hashes)
+      .gt("expires_at", new Date().toISOString());
     if (submissionError) return response({ error: "offer_lookup_unavailable" }, 503);
-    if (!submission) return response({ offer: null });
+    if (!submissions?.length) return response({ offers: [] });
 
-    const { data: offer, error: offerError } = await admin
+    const submissionIds = submissions.map((submission) => submission.id);
+    const { data: offers, error: offerError } = await admin
       .from("token_offers")
-      .select("coupon_code,reward_paise,status,created_at,expires_at")
-      .eq("submission_id", submission.id)
-      .in("status", ["pending", "claimed"])
-      .maybeSingle();
+      .select("submission_id,coupon_code,reward_paise,status,created_at,expires_at")
+      .in("submission_id", submissionIds)
+      .in("status", ["pending", "claimed"]);
     if (offerError) return response({ error: "offer_lookup_unavailable" }, 503);
-    if (!offer || (offer.expires_at && new Date(offer.expires_at).getTime() <= Date.now())) {
-      return response({ offer: null });
-    }
-    return response({
-      offer: {
+
+    const now = Date.now();
+    const activeOffers = (offers ?? [])
+      .filter((offer) => !offer.expires_at || new Date(offer.expires_at).getTime() > now)
+      .map((offer) => ({
+        submission_id: offer.submission_id,
         coupon_code: offer.coupon_code,
         reward_paise: offer.reward_paise,
         status: offer.status,
         created_at: offer.created_at,
         expires_at: offer.expires_at,
-      },
-    });
+      }));
+    return response({ offers: activeOffers });
   } catch {
     return response({ error: "offer_lookup_unavailable" }, 503);
   }
