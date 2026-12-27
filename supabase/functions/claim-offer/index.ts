@@ -1,5 +1,38 @@
 import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 
+type RelayClient = {
+  rpc(name: string, args?: Record<string, unknown>): Promise<{ data: any; error: any }>;
+  from(table: string): any;
+};
+
+async function readLimitedBody(request: Request, maximumBytes: number): Promise<string> {
+  const lengthHeader = request.headers.get("content-length");
+  if (lengthHeader && /^\\d+$/.test(lengthHeader) && Number(lengthHeader) > maximumBytes) {
+    throw new RangeError("request_too_large");
+  }
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maximumBytes) {
+      await reader.cancel();
+      throw new RangeError("request_too_large");
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "apikey, content-type, x-client-info",
@@ -48,10 +81,10 @@ Deno.serve(async (request: Request) => {
 
   let body: Record<string, unknown>;
   try {
-    const raw = await request.text();
-    if (raw.length > 8192) return response({ error: "request_too_large" }, 413);
+    const raw = await readLimitedBody(request, 8192);
     body = JSON.parse(raw);
-  } catch {
+  } catch (error) {
+    if (error instanceof RangeError) return response({ error: "request_too_large" }, 413);
     return response({ error: "invalid_json" }, 400);
   }
   if (!body || typeof body !== "object" || Array.isArray(body) ||
@@ -60,7 +93,7 @@ Deno.serve(async (request: Request) => {
     return response({ error: "invalid_tokens" }, 400);
   }
 
-  const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+  const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } }) as unknown as RelayClient;
   try {
     const rateKey = await hmac("claim:" + ip, pepper);
     const { data: allowed, error: rateError } = await admin.rpc("consume_dsec_rate_limit", {
