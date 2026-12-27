@@ -55,7 +55,6 @@ test("hybrid envelope round-trips the approved campaign slice", async () => {
     schemaVersion: 1,
     campaignId,
     category: "Electronics / Smartphones",
-    raw_token: generateRawToken(),
     records: [{ platform: "Amazon.in", intentType: "VIEW_DEEP", productTitle: "Test phone", priceBucket: "10000-20000" }],
   };
   const encrypted = await encryptCampaignSlice(publicSpki, campaignId, payload);
@@ -69,7 +68,7 @@ test("hybrid envelope cannot be opened by another brand private key", async () =
   const wrongPair = await keyPair();
   const publicSpki = toB64Url(new Uint8Array(await crypto.subtle.exportKey("spki", pair.publicKey)));
   const encrypted = await encryptCampaignSlice(publicSpki, campaignId, {
-    schemaVersion: 1, campaignId, category: "Books", raw_token: generateRawToken(), records: [],
+    schemaVersion: 1, campaignId, category: "Books", records: [],
   });
   await assert.rejects(() => decryptForTest(encrypted, campaignId, wrongPair.privateKey));
 });
@@ -101,6 +100,6 @@ test("rejects envelopes exceeding the database column limit", async () => {
   const campaignId = "6e99ce1b-c74e-4a0d-8b72-0cd5eac0c001";
   const pair = await keyPair();
   const publicSpki = toB64Url(new Uint8Array(await crypto.subtle.exportKey("spki", pair.publicKey)));
-  const huge = { schemaVersion: 1, campaignId, category: "Test", raw_token: generateRawToken(), records: [{ text: "x".repeat(30_000) }] };
+  const huge = { schemaVersion: 1, campaignId, category: "Test", records: [{ text: "x".repeat(30_000) }] };
   await assert.rejects(() => encryptCampaignSlice(publicSpki, campaignId, huge), /supported size/);
 });
