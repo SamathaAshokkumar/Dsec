@@ -62,7 +62,7 @@ Current defaults:
 
 **Do not promise a fixed 300 ms solve time.** Device speed, browser scheduling, and load change the time. PoW raises the cost of scripted submissions but is not proof that a human is present and does not make a distributed botnet prohibitively expensive. IP limits can also affect users behind the same NAT and can be bypassed by proxy rotation. For a commercial launch, add a managed human-verification step or another independent abuse signal and monitor campaign slot exhaustion.
 
-The function currently requires `cf-connecting-ip` and fails closed with HTTP 503 when the header is absent. Before deploying, verify in the actual Supabase Edge Function runtime that this is a gateway-supplied client IP header and cannot be selected by a caller. Do not silently fall back to the first `X-Forwarded-For` entry. If the expected header is unavailable, replace the IP source with a verified gateway-provided field before enabling submissions.
+The functions currently require `cf-connecting-ip` and fail closed with HTTP 503 when the header is absent. Supabase's current documentation identifies `cf-connecting-ip` as a header set by the Supabase platform on requests, and it appears in Supabase's API Gateway request-header logging reference. The code does not trust a browser-supplied `X-Forwarded-For` value. This still needs a live deployment smoke test to confirm the actual function runtime receives the header as expected.
 
 “No shopper login” means the shopper is not asked for an account, name, or email. It does **not** mean network anonymity: the request path and hosting provider process connection metadata such as IP address and timing. This code HMACs the IP before storing rate-limit keys and challenge bindings, but platform logs may retain connection metadata under the provider's logging/retention policies.
 
@@ -97,11 +97,33 @@ Do **not** apply this migration to the production project or deploy the public f
 
 The brand UI intentionally does not activate campaigns or enable payouts. A trusted review/funding/activation process is still required. A brand must not be able to self-publish a funded campaign merely by changing client-side state.
 
-## Current verification limits
+## Verification performed
+
+- The migration was first dry-run in a transaction and PostgreSQL rejected a malformed scripted edit. That transaction was rolled back; the error exposed the defect before any persistent schema change.
+- The migration was rebuilt cleanly and then executed successfully inside a transaction on the live project, followed by `ROLLBACK`.
+- Inside that temporary transaction, calls were made under the actual `service_role` to verify:
+  - challenge issuance and challenge retrieval;
+  - first-use success and replay rejection for a PoW challenge;
+  - sliding-window limiter allowing the first request and rejecting the next;
+  - a successful submission and identical retry returning the same submission ID;
+  - the same token hash with different ciphertext being rejected;
+  - the failed duplicate insert rolling back its slot decrement;
+  - the remaining slot being consumed exactly once and further submissions being rejected after exhaustion.
+- The temporary campaign and submissions were all rolled back. No production test data was retained.
+- The successful dry run also exposed and fixed missing `service_role` SELECT grants for `campaigns.brand_public_key` and the columns needed for idempotent submission and token lookup.
+
+## Remaining verification limits
 
 - Code is on `phase-3-secure-relay`; `main` and the production Vercel deployment were not changed.
-- The new database migration has **not** been applied to production.
+- The new database migration has **not** been applied permanently to production.
 - Neither Edge Function has been deployed.
 - No live campaign, submission, or offer has been inserted into production.
 - The Node test suite and CI workflow were added; their actual GitHub Actions result still needs to be inspected.
-- A real Chrome end-to-end test has not yet been run. Browser key-backup download behavior, IndexedDB CryptoKey persistence across browser restarts, Edge Function IP-header behavior, and the live brand-to-shopper round trip remain unverified.
+- A real Chrome end-to-end test has not yet been run. Browser key-backup download behavior, IndexedDB CryptoKey persistence across browser restarts, live Edge Function IP-header behavior, and the live brand-to-shopper round trip remain unverified.
+
+
+## Relevant platform references
+
+- Supabase documents that the `cf-connecting-ip` header is set by its platform: https://supabase.com/docs/guides/api/query-plans
+- Supabase lists captured API Gateway request headers, including `cf-connecting-ip`: https://supabase.com/docs/guides/observability/log-field-reference
+- Supabase's Edge Function authorization guide explains why `verify_jwt = false` requires the handler to own caller checks: https://supabase.com/docs/guides/functions/auth
