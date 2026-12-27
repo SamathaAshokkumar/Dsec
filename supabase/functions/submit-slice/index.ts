@@ -25,19 +25,23 @@ function b64url(bytes: Uint8Array) {
 }
 
 
+function decodeBase64Url(value: string) {
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  return atob(base64 + "=".repeat((4 - base64.length % 4) % 4));
+}
+
 function validEnvelope(encoded: string) {
   try {
-    const base64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
-    const binary = atob(base64 + "=".repeat((4 - base64.length % 4) % 4));
+    const binary = decodeBase64Url(encoded);
     const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
     const envelope = JSON.parse(new TextDecoder().decode(bytes));
     if (envelope?.v !== 1 || envelope?.alg !== "RSA-OAEP-256+A256GCM") return false;
     if (typeof envelope.wrappedKey !== "string" || !BASE64URL_RE.test(envelope.wrappedKey)) return false;
     if (typeof envelope.iv !== "string" || !BASE64URL_RE.test(envelope.iv)) return false;
     if (typeof envelope.ciphertext !== "string" || !BASE64URL_RE.test(envelope.ciphertext)) return false;
-    const wrapped = atob(envelope.wrappedKey.replace(/-/g, "+").replace(/_/g, "/") + "==");
-    const iv = atob(envelope.iv.replace(/-/g, "+").replace(/_/g, "/") + "==");
-    const ciphertext = atob(envelope.ciphertext.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - envelope.ciphertext.length % 4) % 4));
+    const wrapped = decodeBase64Url(envelope.wrappedKey);
+    const iv = decodeBase64Url(envelope.iv);
+    const ciphertext = decodeBase64Url(envelope.ciphertext);
     return wrapped.length === 256 && iv.length === 12 && ciphertext.length >= 16 && ciphertext.length <= 24000;
   } catch {
     return false;
