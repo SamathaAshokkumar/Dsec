@@ -233,7 +233,7 @@ export default function App() {
       if (importBackup) {
         const file = keyFiles[campaign.id];
         if (!file) throw new Error("Choose this campaign's .dsec-key backup first.");
-        const importedCampaignId = await importBrandKeyBackup(file, passphrases[campaign.id] ?? "");
+        const importedCampaignId = await importBrandKeyBackup(file, passphrases[campaign.id] ?? "", campaign.brand_public_key);
         if (importedCampaignId !== campaign.id) throw new Error("This backup belongs to a different campaign.");
       }
       const privateKey = await loadBrandPrivateKey(campaign.id);
