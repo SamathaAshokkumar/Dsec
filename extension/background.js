@@ -244,8 +244,8 @@ async function recordCampaignDecision(campaignId, decision) {
 
   // Re-fetch and re-match at click time so the decision is tied to the exact
   // currently active campaign and exact locally selected record IDs.
-  const matches = await getCampaignMatches();
-  const current = matches.find((entry) => entry.campaign.id === campaignId);
+  const result = await getCampaignMatches();
+  const current = result.matches.find((entry) => entry.campaign.id === campaignId);
   if (!current) throw new Error("This campaign no longer matches your local signals.");
 
   const decisions = await readCampaignDecisions();
