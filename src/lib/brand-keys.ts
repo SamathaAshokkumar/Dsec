@@ -170,7 +170,7 @@ export async function decryptCampaignEnvelope(
   campaignId: string,
   encryptedSlice: string,
   privateKey: CryptoKey,
-): Promise<{ schemaVersion: number; campaignId: string; category: string; raw_token: string; records: unknown[] }> {
+): Promise<{ schemaVersion: number; campaignId: string; category: string; records: unknown[] }> {
   const envelopeBytes = fromBase64Url(encryptedSlice);
   if (envelopeBytes.length > 24576) throw new Error("Encrypted submission exceeds the supported size.");
   const envelope = JSON.parse(new TextDecoder().decode(envelopeBytes)) as {
@@ -200,7 +200,7 @@ export async function decryptCampaignEnvelope(
   );
   const payload = JSON.parse(new TextDecoder().decode(plaintext));
   if (payload?.schemaVersion !== 1 || payload?.campaignId !== campaignId ||
-      typeof payload?.raw_token !== "string" || !Array.isArray(payload?.records) ||
+      !Array.isArray(payload?.records) ||
       payload.records.length > 10) {
     throw new Error("Decrypted submission failed schema validation.");
   }
