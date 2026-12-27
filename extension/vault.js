@@ -131,6 +131,7 @@ export async function readSignals(category = null) {
     const rows = category
       ? await requestResult(store.index("by_category").getAll(IDBKeyRange.only(category)))
       : await requestResult(store.getAll());
+    if (rows.length === 0) return [];
     const key = await vaultKey();
     const output = [];
     for (const row of rows) {
