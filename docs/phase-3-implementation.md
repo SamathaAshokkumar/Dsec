@@ -58,9 +58,9 @@ Current defaults:
 - Challenge issue: 20 per source IP per 10 minutes.
 - Submission: 15 per source IP per 10 minutes, plus 5 per source IP per campaign per hour.
 - Reward lookup: 30 batch requests per source IP per hour, up to 50 tokens per batch.
-- PoW difficulty: 16 leading zero bits by default; server configuration can set 12–20 bits. Challenges expire after 3 minutes and are single-use.
+- PoW difficulty: 12 leading zero bits by default; server configuration can set 12–20 bits. Challenges expire after 3 minutes and are single-use.
 
-**Do not promise a fixed 300 ms solve time.** Device speed, browser scheduling, and load change the time. PoW raises the cost of scripted submissions but is not proof that a human is present and does not make a distributed botnet prohibitively expensive. IP limits can also affect users behind the same NAT and can be bypassed by proxy rotation. For a commercial launch, add a managed human-verification step or another independent abuse signal and monitor campaign slot exhaustion.
+**Do not promise a fixed 300 ms solve time.** The default is 12 leading zero bits (about 4,096 SHA-256 evaluations on average), selected as a low-friction starting point. A local Node WebCrypto benchmark took about 372 ms for 4,096 sequential evaluations; real Chrome devices, especially lower-powered phones, will vary. PoW raises the cost of scripted submissions but is not proof that a human is present and does not make a distributed botnet prohibitively expensive. IP limits can also affect users behind the same NAT and can be bypassed by proxy rotation. For a commercial launch, add a managed human-verification step or another independent abuse signal and monitor campaign slot exhaustion.
 
 The functions currently require `cf-connecting-ip` and fail closed with HTTP 503 when the header is absent. Supabase's current documentation identifies `cf-connecting-ip` as a header set by the Supabase platform on requests, and it appears in Supabase's API Gateway request-header logging reference. The code does not trust a browser-supplied `X-Forwarded-For` value. This still needs a live deployment smoke test to confirm the actual function runtime receives the header as expected.
 
