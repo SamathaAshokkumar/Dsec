@@ -175,6 +175,30 @@ export async function importBrandKeyBackup(file: File, passphrase: string, expec
     false,
     ["decrypt", "unwrapKey"],
   );
+  const publicKey = await crypto.subtle.importKey(
+    "spki",
+    toArrayBuffer(fromBase64Url(backup.publicKey)),
+    { name: "RSA-OAEP", hash: "SHA-256" },
+    false,
+    ["encrypt"],
+  );
+  // Verify this decrypted backup key is the private half of the campaign's
+  // advertised SPKI key before persisting it in IndexedDB.
+  const probe = crypto.getRandomValues(new Uint8Array(32));
+  const wrappedProbe = await crypto.subtle.encrypt(
+    { name: "RSA-OAEP" },
+    publicKey,
+    toArrayBuffer(probe),
+  );
+  const openedProbe = new Uint8Array(await crypto.subtle.decrypt(
+    { name: "RSA-OAEP" },
+    privateKey,
+    wrappedProbe,
+  ));
+  if (openedProbe.length !== probe.length ||
+      openedProbe.some((byte, index) => byte !== probe[index])) {
+    throw new Error("The backup private key does not match its campaign public key.");
+  }
   await savePrivateKey(backup.campaignId, privateKey);
   return backup.campaignId;
 }
