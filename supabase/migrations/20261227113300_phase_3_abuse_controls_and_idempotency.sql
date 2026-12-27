@@ -286,7 +286,7 @@ exception
 
     raise exception using errcode = '23505', message = 'submission_token_already_used';
 end;
-$;
+$$;
 
 revoke all on function public.submit_campaign_submission(uuid, text, text, text, timestamptz)
   from public, anon, authenticated;
