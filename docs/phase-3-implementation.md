@@ -56,11 +56,11 @@ This implementation uses **Postgres sliding-window rate limits plus a proof-of-w
 
 Current defaults:
 - Challenge issue: 20 per source IP per 10 minutes.
-- Submission: 15 per source IP per 10 minutes, plus 5 per source IP per campaign per hour.
+- Submission: 15 per source IP per 10 minutes, plus 5 per source IP per campaign per hour, plus a global campaign-wide limit of 25 verified submission attempts per campaign per hour (configurable with `DSEC_CAMPAIGN_SUBMISSIONS_PER_HOUR`, 1–1,000).
 - Reward lookup: 30 batch requests per source IP per hour, up to 50 tokens per batch.
 - PoW difficulty: 12 leading zero bits by default; server configuration can set 12–20 bits. Challenges expire after 3 minutes and are single-use.
 
-**Do not promise a fixed 300 ms solve time.** The default is 12 leading zero bits (about 4,096 SHA-256 evaluations on average), selected as a low-friction starting point. A local Node WebCrypto benchmark took about 372 ms for 4,096 sequential evaluations; real Chrome devices, especially lower-powered phones, will vary. PoW raises the cost of scripted submissions but is not proof that a human is present and does not make a distributed botnet prohibitively expensive. IP limits can also affect users behind the same NAT and can be bypassed by proxy rotation. For a commercial launch, add a managed human-verification step or another independent abuse signal and monitor campaign slot exhaustion.
+**Do not promise a fixed 300 ms solve time.** The default is 12 leading zero bits (about 4,096 SHA-256 evaluations on average), selected as a low-friction starting point. A local Node WebCrypto benchmark took about 372 ms for 4,096 sequential evaluations; real Chrome devices, especially lower-powered phones, will vary. PoW raises the cost of scripted submissions but is not proof that a human is present and does not make a distributed botnet prohibitively expensive. The global per-campaign hourly ceiling limits how quickly a distributed attacker can consume slots, but it also caps legitimate campaign throughput and can be abused to temporarily deny service to a campaign. Tune the cap to the funded campaign size and expected traffic. IP limits can also affect users behind the same NAT and can be bypassed by proxy rotation. For a commercial launch, add a managed human-verification step or another independent abuse signal and monitor campaign slot exhaustion. Idempotent retries can count against rate ceilings even though the database does not consume a second slot.
 
 The functions currently require `cf-connecting-ip` and fail closed with HTTP 503 when the header is absent. Supabase's current documentation identifies `cf-connecting-ip` as a header set by the Supabase platform on requests, and it appears in Supabase's API Gateway request-header logging reference. The code does not trust a browser-supplied `X-Forwarded-For` value. This still needs a live deployment smoke test to confirm the actual function runtime receives the header as expected.
 
@@ -111,6 +111,8 @@ The brand UI intentionally does not activate campaigns or enable payouts. A trus
   - the remaining slot being consumed exactly once and further submissions being rejected after exhaustion.
 - The temporary campaign and submissions were all rolled back. No production test data was retained.
 - The successful dry run also exposed and fixed missing `service_role` SELECT grants for `campaigns.brand_public_key` and the columns needed for idempotent submission and token lookup.
+
+The service's new global campaign cap uses the same SQL sliding-window function exercised by the rollback-only rate-limit test; the Edge Function invokes it after a valid, single-use proof has been consumed.
 
 ## Remaining verification limits
 
