@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Dsec — Local Intent Vault",
-  "version": "0.1.0",
-  "description": "Keep shopping-intent signals encrypted on your device. Capture is off until you opt in.",
+  "version": "0.2.0",
+  "description": "Keep shopping-intent signals encrypted on your device. Discover relevant campaigns and review a local-only data preview before making a consent decision.",
   "minimum_chrome_version": "111",
   "permissions": [
     "storage",
@@ -10,7 +10,8 @@
   ],
   "host_permissions": [
     "https://www.amazon.in/*",
-    "https://www.flipkart.com/*"
+    "https://www.flipkart.com/*",
+    "https://iajihzaepoacbysuiasz.supabase.co/*"
   ],
   "background": {
     "service_worker": "background.js",
