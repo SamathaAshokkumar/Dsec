@@ -67,43 +67,45 @@ function renderCampaign(match) {
     card.append(element("p", "decision", "Approved on this device. Nothing has been uploaded or shared."));
   } else if (match.decision === "blocked_local") {
     card.append(element("p", "decision", "Blocked on this device. Nothing was uploaded or shared."));
-  } else {
-    const explanation = element(
-      "p",
-      "muted",
-      "Review every field above. Approving records your decision locally; it does not submit this data.",
-    );
-    const actions = element("div", "actions");
-    const allow = element("button", "button primary", "Approve locally");
-    const block = element("button", "button secondary", "Block");
-    allow.type = "button";
-    block.type = "button";
-
-    const decide = async (decision, button) => {
-      allow.disabled = true;
-      block.disabled = true;
-      try {
-        await sendMessage({
-          type: "DSEC_CAMPAIGN_DECISION",
-          campaignId: campaign.id,
-          decision,
-        });
-        status.textContent = decision === "allow_local_only"
-          ? "Decision saved locally. No shopping data was uploaded."
-          : "Blocked. No shopping data was uploaded.";
-        await loadCampaigns();
-      } catch (error) {
-        status.textContent = error.message;
-        allow.disabled = false;
-        block.disabled = false;
-      }
-    };
-
-    allow.addEventListener("click", () => void decide("allow_local_only", allow));
-    block.addEventListener("click", () => void decide("blocked_local", block));
-    actions.append(allow, block);
-    card.append(explanation, actions);
   }
+
+  const explanation = element(
+    "p",
+    "muted",
+    "Review every field above. Approving records your decision locally; it does not submit this data. You can change this choice later.",
+  );
+  const actions = element("div", "actions");
+  const allow = element("button", "button primary", match.decision === "allow_local_only" ? "Approved locally" : "Approve locally");
+  const block = element("button", "button secondary", match.decision === "blocked_local" ? "Blocked" : "Block");
+  allow.type = "button";
+  block.type = "button";
+  allow.disabled = match.decision === "allow_local_only";
+  block.disabled = match.decision === "blocked_local";
+
+  const decide = async (decision) => {
+    allow.disabled = true;
+    block.disabled = true;
+    try {
+      await sendMessage({
+        type: "DSEC_CAMPAIGN_DECISION",
+        campaignId: campaign.id,
+        decision,
+      });
+      status.textContent = decision === "allow_local_only"
+        ? "Decision saved locally. No shopping data was uploaded."
+        : "Blocked. No shopping data was uploaded.";
+      await loadCampaigns();
+    } catch (error) {
+      status.textContent = error.message;
+      allow.disabled = match.decision === "allow_local_only";
+      block.disabled = match.decision === "blocked_local";
+    }
+  };
+
+  allow.addEventListener("click", () => void decide("allow_local_only"));
+  block.addEventListener("click", () => void decide("blocked_local"));
+  actions.append(allow, block);
+  card.append(explanation, actions);
 
   return card;
 }
@@ -120,7 +122,9 @@ async function loadCampaigns() {
     const response = await sendMessage({ type: "DSEC_GET_MATCHES" });
     const matches = Array.isArray(response.matches) ? response.matches : [];
     if (!matches.length) {
-      renderEmpty("No active campaign currently matches your local categories. No shopping data was sent.");
+      renderEmpty(response.localSignalCount === 0
+        ? "Your local vault has no active shopping records yet. Enable capture and browse supported retailer pages to build a local match. No shopping data was sent."
+        : "No active campaign currently matches your local categories. No shopping data was sent.");
       return;
     }
     campaignContainer.replaceChildren(...matches.map(renderCampaign));
