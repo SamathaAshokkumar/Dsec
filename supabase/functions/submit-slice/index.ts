@@ -149,13 +149,18 @@ async function handleChallenge(admin: RelayClient, body: Record<string, unknown>
   const bitsRaw = Number(Deno.env.get("DSEC_POW_DIFFICULTY_BITS") ?? "12");
   const difficultyBits = Number.isInteger(bitsRaw) ? Math.min(18, Math.max(12, bitsRaw)) : 12;
   const nonce = b64url(crypto.getRandomValues(new Uint8Array(32)));
+  const campaignRateKey = await fingerprintIp("campaign-challenge:" + body.campaign_id, pepper);
   const { data, error } = await admin.rpc("issue_dsec_pow_challenge", {
     p_campaign_id: body.campaign_id,
     p_ip_fingerprint: ipFingerprint,
     p_nonce: nonce,
     p_difficulty_bits: difficultyBits,
+    p_campaign_rate_key: campaignRateKey,
   });
   if (error || !data?.[0]) {
+    if (String(error?.message ?? "").includes("campaign_challenge_rate_limited")) {
+      return response({ error: "campaign_challenge_rate_limited" }, 429, { "Retry-After": "3600" });
+    }
     return response({ error: "campaign_unavailable" }, 409);
   }
   return response({
