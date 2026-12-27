@@ -1,5 +1,0 @@
-[functions.submit-slice]
-verify_jwt = false
-
-[functions.claim-offer]
-verify_jwt = false
