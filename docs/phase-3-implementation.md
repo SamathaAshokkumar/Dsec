@@ -55,7 +55,7 @@ The payload contains the campaign ID, category, schema version, and no more than
 This implementation uses **Postgres sliding-window rate limits plus a proof-of-work gate**, not Upstash. It avoids a separate Redis service but does use Supabase database compute and storage.
 
 Current defaults:
-- Challenge issue: 20 per source IP per 10 minutes.
+- Challenge issue: 20 per source IP per 10 minutes, plus a global campaign-wide ceiling of 500 challenges per campaign per hour to bound challenge-table growth. Expired/used challenge rows are pruned after a short retention buffer.
 - Submission: 15 per source IP per 10 minutes, plus 5 per source IP per campaign per hour, plus a global campaign-wide limit of 25 verified submission attempts per campaign per hour (configurable with `DSEC_CAMPAIGN_SUBMISSIONS_PER_HOUR`, 1–1,000).
 - Reward lookup: 30 batch requests per source IP per hour, up to 50 tokens per batch.
 - PoW difficulty: 12 leading zero bits by default; server configuration can set 12–18 bits to keep the client-side solver bounded. Challenges expire after 3 minutes and are single-use.
