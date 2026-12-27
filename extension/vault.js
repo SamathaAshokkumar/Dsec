@@ -146,6 +146,7 @@ export async function readSignals(category = null) {
         output.push({
           id: row.id,
           category: row.category,
+          expires_at: row.expires_at,
           signal: JSON.parse(new TextDecoder().decode(plaintext)),
         });
       } catch {
