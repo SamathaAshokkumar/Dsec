@@ -35,7 +35,7 @@ function isAllowedCaptureSender(sender) {
 
 function boundedText(value, maxLength) {
   if (typeof value !== "string") return "";
-  return value.replace(/\\s+/g, " ").trim().slice(0, maxLength);
+  return value.replace(/\s+/g, " ").trim().slice(0, maxLength);
 }
 
 function sanitizeCapture(message) {
@@ -59,7 +59,7 @@ function sanitizeCapture(message) {
   };
 
   if (!/^(unknown|[0-9]{1,7}-[0-9]{1,7})$/.test(signal.priceBucket)) return null;
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(signal.dayBucket)) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(signal.dayBucket)) return null;
   if (intentType === "SEARCH") signal.searchTerms = boundedText(source.searchTerms, 120);
   if (!signal.productTitle && !signal.searchTerms) return null;
 
