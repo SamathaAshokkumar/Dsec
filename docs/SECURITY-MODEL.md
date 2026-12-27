@@ -39,7 +39,10 @@
 ## What this database design does not prove
 - A SHA-256 token hash is a pseudonymous lookup key, not a blind signature, anonymous credential or proof of humanity.
 - The backend can associate a token hash with a campaign submission and can correlate records it processes. Brand users are not granted the hash through the Data API, but this is not server blindness.
-- No deployed Edge Function currently calls the RPCs. The extension does not yet generate/persist per-campaign tokens, fetch active campaigns, preview consent, encrypt a slice to a brand key, submit it, or poll offers.
+- The extension now fetches active campaign metadata and displays local category matches with an exact preview slice. The extension embeds only the public Supabase publishable key, not a service-role/secret key.
+- A metadata fetch still discloses network request metadata (for example IP address and timing) to Supabase. This layer does not provide network anonymity or blind-token unlinkability.
+- The Allow/Block choice is a local decision record only. No per-campaign token is generated, no data slice is uploaded, and no submission RPC is called.
+- The extension does not yet generate/persist per-campaign tokens, encrypt a slice to a brand key, submit it, or poll offers.
 - No key-generation, private-key backup, rotation or recovery design is implemented.
 - The encrypted-slice schema anticipates hybrid RSA-OAEP-256 + AES-256-GCM encryption; that envelope format and client/server interoperability have not yet been implemented or tested.
 - Submission expiry is stored as a timestamp only; no automatic database retention/purge job is installed yet, so expired rows remain until a reviewed cleanup process is added.
