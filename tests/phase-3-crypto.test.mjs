@@ -59,7 +59,10 @@ test("hybrid envelope round-trips the approved campaign slice", async () => {
   };
   const encrypted = await encryptCampaignSlice(publicSpki, campaignId, payload);
   assert.ok(encrypted.length >= 32 && encrypted.length <= 32768);
-  assert.deepEqual(await decryptForTest(encrypted, campaignId, pair.privateKey), payload);
+  const decrypted = await decryptForTest(encrypted, campaignId, pair.privateKey);
+  assert.deepEqual(decrypted, payload);
+  assert.equal(Object.hasOwn(decrypted, "raw_token"), false,
+    "the brand payload must not contain the shopper's claim token");
 });
 
 test("hybrid envelope cannot be opened by another brand private key", async () => {
