@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Dsec — Local Intent Vault",
-  "version": "0.2.0",
-  "description": "Keep shopping-intent signals encrypted on your device. Discover relevant campaigns and review a local-only data preview before making a consent decision.",
+  "version": "0.3.0",
+  "description": "Keep shopping intent encrypted on your device. Review matched campaigns and explicitly submit selected records encrypted to the brand.",
   "minimum_chrome_version": "111",
   "permissions": [
     "storage",

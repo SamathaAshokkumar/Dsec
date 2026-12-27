@@ -1,0 +1,29 @@
+name: Phase 3 checks
+
+on:
+  push:
+    branches: [phase-3-secure-relay]
+  pull_request:
+    branches: [main]
+
+jobs:
+  app-and-extension:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.12.0"
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - run: npm run test:phase3
+
+  edge-functions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v1
+        with:
+          deno-version: v2.x
+      - run: deno check --node-modules-dir=auto supabase/functions/submit-slice/index.ts
+      - run: deno check --node-modules-dir=auto supabase/functions/claim-offer/index.ts
