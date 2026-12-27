@@ -167,8 +167,9 @@ async function readCampaignDecisions() {
   return Array.isArray(values[CAMPAIGN_CONSENTS_KEY]) ? values[CAMPAIGN_CONSENTS_KEY] : [];
 }
 
-function submissionSecretId(campaignId, signalIds) {
-  return SUBMISSION_SECRET_PREFIX + campaignId + ":" + signalIds.join(",");
+async function submissionSecretId(campaignId, signalIds) {
+  const selectionHash = await sha256Base64Url(signalIds.join(":"));
+  return SUBMISSION_SECRET_PREFIX + campaignId + ":" + selectionHash;
 }
 
 async function getCampaignMatches() {
@@ -245,7 +246,7 @@ async function submitCampaign(campaignId, expectedSignalIds) {
     throw new Error("The local preview changed. Refresh and review the new preview before submitting.");
   }
   if (!current.campaign.brandPublicKey) throw new Error("This campaign does not have a published encryption key.");
-  const secretId = submissionSecretId(campaignId, current.signalIds);
+  const secretId = await submissionSecretId(campaignId, current.signalIds);
   const existingSecrets = await readSecrets();
   let submission = existingSecrets.find((row) => row.id === secretId)?.value;
 
@@ -302,15 +303,19 @@ async function loadRewards() {
   const submissions = rows.map((row) => row.value).filter((item) =>
     item && item.submissionId && typeof item.rawToken === "string");
   const offers = [];
-  for (const item of submissions.slice(0, 100)) {
-    const response = await postFunction("claim-offer", { token: item.rawToken });
-    if (response.offer) {
-      offers.push({
-        campaignId: item.campaignId,
-        campaignName: item.campaignName || "Dsec campaign",
-        submissionId: item.submissionId,
-        offer: response.offer,
-      });
+  for (const item of submissions.slice(0, 50)) {
+    try {
+      const response = await postFunction("claim-offer", { token: item.rawToken });
+      if (response.offer) {
+        offers.push({
+          campaignId: item.campaignId,
+          campaignName: item.campaignName || "Dsec campaign",
+          submissionId: item.submissionId,
+          offer: response.offer,
+        });
+      }
+    } catch {
+      // One transient lookup failure must not hide the other locally held rewards.
     }
   }
   return offers;
