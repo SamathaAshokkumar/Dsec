@@ -17,6 +17,7 @@ Dsec is an early-stage prototype for privacy-first shopping intent. The browser 
 - `campaign_submissions` stores an encrypted slice, campaign ID, expiry and a SHA-256 hash of a per-campaign random token. The raw token is not stored. The hash is not exposed to brand users through the Data API.
 - `token_offers` allows a campaign owner to create one coupon/reward response for a submission.
 - `submit_campaign_submission(...)` atomically decrements an active campaign's remaining slots and inserts the encrypted submission in one transaction. It is restricted to `service_role`.
+- Submission expiry is set to 30 days by default, but no scheduled database purge currently deletes expired submissions or offers.
 - `reserve_campaign_slot(...)` is also provided for server-side use, but the combined submission function should be preferred so a failed insert cannot consume a slot.
 
 These tables and functions are database groundwork only. No Edge Function/API currently calls them, and the extension does not yet fetch campaigns, preview/submit slices, create blind tokens or poll offers.
