@@ -9,6 +9,39 @@ const corsHeaders = {
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const BASE64URL_RE = /^[A-Za-z0-9_-]+$/;
 
+type RelayClient = {
+  rpc(name: string, args?: Record<string, unknown>): Promise<{ data: any; error: any }>;
+  from(table: string): any;
+};
+
+async function readLimitedBody(request: Request, maximumBytes: number): Promise<string> {
+  const lengthHeader = request.headers.get("content-length");
+  if (lengthHeader && /^\\d+$/.test(lengthHeader) && Number(lengthHeader) > maximumBytes) {
+    throw new RangeError("request_too_large");
+  }
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maximumBytes) {
+      await reader.cancel();
+      throw new RangeError("request_too_large");
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 function response(body: unknown, status = 200, extra: Record<string, string> = {}) {
   return new Response(JSON.stringify(body), {
     status,
@@ -88,14 +121,14 @@ function trustedClientIp(request: Request): string | null {
   return candidate;
 }
 
-function makeAdmin() {
+function makeAdmin(): RelayClient {
   const url = Deno.env.get("SUPABASE_URL");
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !key) throw new Error("Server configuration is incomplete.");
-  return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+  return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } }) as unknown as RelayClient;
 }
 
-async function consumeRateLimit(admin: ReturnType<typeof createClient>, key: string, limit: number, seconds: number) {
+async function consumeRateLimit(admin: RelayClient, key: string, limit: number, seconds: number) {
   const { data, error } = await admin.rpc("consume_dsec_rate_limit", {
     p_rate_key: key,
     p_limit: limit,
@@ -105,7 +138,7 @@ async function consumeRateLimit(admin: ReturnType<typeof createClient>, key: str
   return data === true;
 }
 
-async function handleChallenge(admin: ReturnType<typeof createClient>, body: Record<string, unknown>, ip: string, pepper: string) {
+async function handleChallenge(admin: RelayClient, body: Record<string, unknown>, ip: string, pepper: string) {
   if (typeof body.campaign_id !== "string" || !UUID_RE.test(body.campaign_id)) {
     return response({ error: "invalid_campaign_id" }, 400);
   }
@@ -133,7 +166,7 @@ async function handleChallenge(admin: ReturnType<typeof createClient>, body: Rec
   });
 }
 
-async function handleSubmission(admin: ReturnType<typeof createClient>, body: Record<string, unknown>, ip: string, pepper: string) {
+async function handleSubmission(admin: RelayClient, body: Record<string, unknown>, ip: string, pepper: string) {
   const campaignId = body.campaign_id;
   const tokenHash = body.blind_token_hash;
   const encryptedSlice = body.encrypted_slice;
@@ -205,12 +238,12 @@ Deno.serve(async (request: Request) => {
   const pepper = Deno.env.get("DSEC_POW_PEPPER");
   if (!pepper || pepper.length < 32) return response({ error: "abuse_protection_not_configured" }, 503);
 
-  const raw = await request.text();
-  if (raw.length > 40_000) return response({ error: "request_too_large" }, 413);
   let body: Record<string, unknown>;
   try {
+    const raw = await readLimitedBody(request, 40_000);
     body = JSON.parse(raw);
-  } catch {
+  } catch (error) {
+    if (error instanceof RangeError) return response({ error: "request_too_large" }, 413);
     return response({ error: "invalid_json" }, 400);
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) {
