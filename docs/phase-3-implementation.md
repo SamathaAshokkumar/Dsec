@@ -99,8 +99,7 @@ The brand UI intentionally does not activate campaigns or enable payouts. A trus
 
 ## Verification performed
 
-- The migration was first dry-run in a transaction and PostgreSQL rejected a malformed scripted edit. That transaction was rolled back; the error exposed the defect before any persistent schema change.
-- The migration was rebuilt cleanly and then executed successfully inside a transaction on the live project, followed by `ROLLBACK`.
+- The migration was dry-run several times in explicit transactions. PostgreSQL rejected malformed intermediate edits; every attempt rolled back before persistent schema changes. The final corrected migration executed successfully inside a transaction on the live project, followed by `ROLLBACK`.
 - Inside that temporary transaction, calls were made under the actual `service_role` to verify:
   - challenge issuance and challenge retrieval;
   - first-use success and replay rejection for a PoW challenge;
@@ -109,18 +108,19 @@ The brand UI intentionally does not activate campaigns or enable payouts. A trus
   - the same token hash with different ciphertext being rejected;
   - the failed duplicate insert rolling back its slot decrement;
   - the remaining slot being consumed exactly once and further submissions being rejected after exhaustion.
-- The temporary campaign and submissions were all rolled back. No production test data was retained.
+- The rollback test also exercised the campaign-wide challenge-quota path for a live test campaign. The generic sliding-window limiter was tested with an allow-then-reject sequence.
+- The temporary campaign, challenge rows, rate-limit events, and submissions were all rolled back. A post-test live query confirmed `campaigns=0`, `campaign_submissions=0`, `token_offers=0`, and neither Phase 3 private table exists in production.
 - The successful dry run also exposed and fixed missing `service_role` SELECT grants for `campaigns.brand_public_key` and the columns needed for idempotent submission and token lookup.
 
 The service's new global campaign cap uses the same SQL sliding-window function exercised by the rollback-only rate-limit test; the Edge Function invokes it after a valid, single-use proof has been consumed.
 
 ## Remaining verification limits
 
-- Code is on `phase-3-secure-relay`; `main` and the production Vercel deployment were not changed.
+- Code is on `phase-3-secure-relay` and in draft PR #1; `main` and the production Vercel deployment were not changed.
 - The new database migration has **not** been applied permanently to production.
 - Neither Edge Function has been deployed.
 - No live campaign, submission, or offer has been inserted into production.
-- The Node test suite and CI workflow were added; their actual GitHub Actions result still needs to be inspected.
+- GitHub Actions run #54 (`52104991377`) passed both jobs on feature commit `bb41b89c2687409abc362bfb157510289ddce6e3`: application/extension build and crypto/PoW tests, plus Deno type checks for both Edge Functions.
 - A real Chrome end-to-end test has not yet been run. Browser key-backup download behavior, IndexedDB CryptoKey persistence across browser restarts, live Edge Function IP-header behavior, and the live brand-to-shopper round trip remain unverified.
 
 
