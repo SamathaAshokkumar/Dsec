@@ -35,7 +35,7 @@ function isAllowedCaptureSender(sender) {
 
 function boundedText(value, maxLength) {
   if (typeof value !== "string") return "";
-  return value.replace(/\s+/g, " ").trim().slice(0, maxLength);
+  return value.slice(0, maxLength * 4).replace(/\s+/g, " ").trim().slice(0, maxLength);
 }
 
 function sanitizeCapture(message) {
