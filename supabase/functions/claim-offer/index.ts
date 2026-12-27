@@ -7,7 +7,7 @@ type RelayClient = {
 
 async function readLimitedBody(request: Request, maximumBytes: number): Promise<string> {
   const lengthHeader = request.headers.get("content-length");
-  if (lengthHeader && /^\\d+$/.test(lengthHeader) && Number(lengthHeader) > maximumBytes) {
+  if (lengthHeader && /^[0-9]+$/.test(lengthHeader) && Number(lengthHeader) > maximumBytes) {
     throw new RangeError("request_too_large");
   }
   const reader = request.body?.getReader();
