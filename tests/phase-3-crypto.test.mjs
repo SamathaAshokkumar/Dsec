@@ -78,7 +78,7 @@ test("AES-GCM detects ciphertext tampering and campaign AAD mismatch", async () 
   const pair = await keyPair();
   const publicSpki = toB64Url(new Uint8Array(await crypto.subtle.exportKey("spki", pair.publicKey)));
   const encrypted = await encryptCampaignSlice(publicSpki, campaignId, {
-    schemaVersion: 1, campaignId, category: "Books", raw_token: generateRawToken(), records: [],
+    schemaVersion: 1, campaignId, category: "Books", records: [],
   });
   const envelope = JSON.parse(new TextDecoder().decode(fromB64Url(encrypted)));
   const cipher = fromB64Url(envelope.ciphertext);
