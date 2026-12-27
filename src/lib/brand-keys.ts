@@ -159,9 +159,9 @@ export async function importBrandKeyBackup(file: File, passphrase: string, expec
   let privatePkcs8: ArrayBuffer;
   try {
     privatePkcs8 = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv, additionalData: aad, tagLength: 128 },
+      { name: "AES-GCM", iv: toArrayBuffer(iv), additionalData: toArrayBuffer(aad), tagLength: 128 },
       backupKey,
-      ciphertext,
+      toArrayBuffer(ciphertext),
     );
   } catch {
     throw new Error("Could not unlock this backup. Check the passphrase and file integrity.");
@@ -202,8 +202,8 @@ export async function decryptCampaignEnvelope(
   const plaintext = await crypto.subtle.decrypt(
     {
       name: "AES-GCM",
-      iv: fromBase64Url(envelope.iv),
-      additionalData: encoder.encode(JSON.stringify({ v: 1, campaign_id: campaignId })),
+      iv: toArrayBuffer(fromBase64Url(envelope.iv)),
+      additionalData: toArrayBuffer(encoder.encode(JSON.stringify({ v: 1, campaign_id: campaignId }))),
       tagLength: 128,
     },
     aesKey,
