@@ -6,8 +6,10 @@
 3. The service worker validates the message sender, origin, payload shape and payload size before saving.
 4. The service worker encrypts captured signals before writing them to IndexedDB.
 5. The brand dashboard supports authenticated draft creation, editing and owner-scoped listing.
-6. Supabase has database tables/functions for future encrypted submissions and offers, but there is no deployed server endpoint or extension flow that uses them yet.
-7. Users can disable capture or wipe the key and ciphertext records.
+6. The extension reads active campaign metadata using the public Supabase publishable key. The public RLS policy limits this read to active, unexpired campaign rows and the query requests only display fields.
+7. The extension decrypts records locally, matches canonical categories on-device and renders an exact preview JSON slice containing up to the 10 newest matching records.
+8. Allow/Block decisions are stored locally against the exact selected record IDs. These decisions do not upload shopping data, submit an encrypted slice or reserve a campaign slot.
+9. Users can disable capture or wipe the key, ciphertext records and local campaign decisions.
 
 ## Local record format
 - AES-256-GCM with a 128-bit authentication tag.
