@@ -18,7 +18,7 @@
   ];
 
   const text = (selector) =>
-    document.querySelector(selector)?.textContent?.replace(/\\s+/g, " ").trim() || "";
+    document.querySelector(selector)?.textContent?.replace(/\s+/g, " ").trim() || "";
   const meta = (selector) =>
     document.querySelector(selector)?.getAttribute("content")?.trim() || "";
 
@@ -84,7 +84,7 @@
   }
 
   function canonicalCategory() {
-    const joined = breadcrumbNames().join(" / ").replace(/\\s+/g, " ").trim();
+    const joined = breadcrumbNames().join(" / ").replace(/\s+/g, " ").trim();
     const normalized = joined.toLowerCase();
     for (const rule of CATEGORY_RULES) {
       if (rule.match.test(normalized)) return rule.value;
@@ -104,9 +104,9 @@
     const domPrice = amazon
       ? text(".a-price .a-offscreen")
       : text("[class*='Nx9bqj'], [class*='_30jeq3'], [data-testid*='price']");
-    const rawValue = offerPrice(product);
+    const structuredPrice = offerPrice(product);
     const domValue = Number((domPrice.match(/[0-9][0-9,.]*/) || [""])[0].replace(/,/g, ""));
-    const value = rawValue || (Number.isFinite(domValue) && domValue > 0 ? domValue : null);
+    const value = structuredPrice || (Number.isFinite(domValue) && domValue > 0 ? domValue : null);
     if (!value) return "unknown";
     const min = Math.floor(value / 500) * 500;
     return min + "-" + (min + 499);
@@ -127,7 +127,7 @@
   }
 
   function isCheckoutPath(path) {
-    return /checkout|payment|\\bpay\\b|gp\\/buy|order-confirm|thank.?you/i.test(path);
+    return /checkout|payment|\bpay\b|gp\/buy|order-confirm|thank.?you/i.test(path);
   }
 
   function getRouteKind() {
@@ -137,13 +137,13 @@
     const query = params.get(amazon ? "k" : "q") || "";
     const searchPage = amazon
       ? path.startsWith("/s") && Boolean(query)
-      : /\\/search(?:\\/|$)/.test(path) && Boolean(query);
+      : /\/search(?:\/|$)/.test(path) && Boolean(query);
     if (searchPage) return "SEARCH";
 
     const product = productData();
     const productPath = amazon
-      ? /\\/dp\\/|\\/gp\\/product\\//.test(path)
-      : /\\/p\\//.test(path);
+      ? /\/dp\/|\/gp\/product\//.test(path)
+      : /\/p\//.test(path);
     if (productPath && (pageTitle(product) || product)) return "VIEW_DEEP";
     return "SKIP";
   }
