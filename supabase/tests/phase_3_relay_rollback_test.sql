@@ -39,7 +39,7 @@ begin
   select * into v_challenge
   from public.issue_dsec_pow_challenge(
     'a7c16c31-4f22-4f0a-8a16-7c3b71f10001'::uuid,
-    repeat('I', 43), repeat('N', 43), 12
+    repeat('I', 43), repeat('N', 43), 12, repeat('C', 43)
   );
   if v_challenge.challenge_id is null then raise exception 'challenge issuance failed'; end if;
 
