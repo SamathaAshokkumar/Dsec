@@ -1,9 +1,18 @@
 # Setup notes
 
 ## Supabase
-Project: `dsec`, ref `iajihzaepoacbysuiasz`, region `ap-south-1` (Mumbai). The campaign table is already provisioned in the hosted project. The migration is committed in `supabase/migrations/` for repeatable setup and review.
+Project: `dsec`, ref `iajihzaepoacbysuiasz`, region `ap-south-1` (Mumbai).
 
-In Supabase Auth settings, allow your local development URL and the deployed Vercel URL as redirect URLs. Configure a reliable SMTP sender before inviting real brand accounts.
+Migrations committed in `supabase/migrations/`:
+- Campaign table, initial RLS and column-level grants.
+- Consolidated campaign read policies and authenticated owner filter grant.
+- Campaign `updated_at` trigger.
+- Relay foundation: remaining slots, brand public-key field, encrypted submission table, coupon/reward offer table, owner RLS policies and server-only atomic RPC functions.
+- Pinned search paths for trigger helper functions.
+
+In Supabase Auth settings, allow your local development URL and the deployed Vercel URL as redirect URLs. Configure a reliable SMTP sender before inviting real brand accounts. Leaked-password protection is currently disabled in Auth and should be enabled before onboarding real users.
+
+The relay RPC functions are executable only by `service_role`. Do not expose that key in Vite environment variables or extension files. No Edge Function currently calls the RPCs; the schema is groundwork, not an active shopper submission service.
 
 ## Vercel
 Framework: Vite. Build: `npm run build`. Output: `dist`. Node: 22.x.
