@@ -25,5 +25,5 @@ jobs:
       - uses: denoland/setup-deno@v1
         with:
           deno-version: v2.x
-      - run: deno check supabase/functions/submit-slice/index.ts
-      - run: deno check supabase/functions/claim-offer/index.ts
+      - run: deno check --node-modules-dir=auto supabase/functions/submit-slice/index.ts
+      - run: deno check --node-modules-dir=auto supabase/functions/claim-offer/index.ts
