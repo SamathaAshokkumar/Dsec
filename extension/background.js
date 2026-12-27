@@ -156,8 +156,9 @@ async function fetchActiveCampaigns() {
 
 function makeShareSlice(campaign, matchedSignals) {
   const sorted = [...matchedSignals].sort((a, b) => {
-    const dayOrder = String(b.signal?.dayBucket || "").localeCompare(String(a.signal?.dayBucket || ""));
-    return dayOrder || String(b.id).localeCompare(String(a.id));
+    const expiryOrder = Number(b.expires_at || 0) - Number(a.expires_at || 0);
+    if (expiryOrder !== 0) return expiryOrder;
+    return String(b.signal?.dayBucket || "").localeCompare(String(a.signal?.dayBucket || ""));
   });
   const selected = sorted.slice(0, MAX_PREVIEW_SIGNALS);
   const signals = selected.map(({ signal }) => {
