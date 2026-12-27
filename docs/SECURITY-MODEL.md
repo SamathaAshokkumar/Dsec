@@ -40,6 +40,7 @@
 - No deployed Edge Function currently calls the RPCs. The extension does not yet generate/persist per-campaign tokens, fetch active campaigns, preview consent, encrypt a slice to a brand key, submit it, or poll offers.
 - No key-generation, private-key backup, rotation or recovery design is implemented.
 - The encrypted-slice schema anticipates hybrid RSA-OAEP-256 + AES-256-GCM encryption; that envelope format and client/server interoperability have not yet been implemented or tested.
+- Submission expiry is stored as a timestamp only; no automatic database retention/purge job is installed yet, so expired rows remain until a reviewed cleanup process is added.
 - No network-level anonymity is provided. HTTP request metadata, timing, infrastructure logs, browser fingerprinting or IP addresses are not hidden by this schema.
 - No claim is made that the product is anonymous, zero-knowledge or unlinkable across campaigns.
 
