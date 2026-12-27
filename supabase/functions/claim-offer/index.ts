@@ -1,0 +1,102 @@
+import { createClient } from "npm:@supabase/supabase-js@2.121.0";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Content-Type": "application/json",
+};
+
+function response(body: unknown, status = 200, extra: Record<string, string> = {}) {
+  return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, ...extra } });
+}
+
+function base64url(bytes: Uint8Array) {
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+async function hashToken(token: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return base64url(new Uint8Array(digest));
+}
+
+async function hmac(value: string, pepper: string) {
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(pepper), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+  );
+  return base64url(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value))));
+}
+
+Deno.serve(async (request: Request) => {
+  if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (request.method !== "POST") return response({ error: "method_not_allowed" }, 405);
+  const expectedKey = Deno.env.get("DSEC_PUBLISHABLE_KEY");
+  if (!expectedKey || request.headers.get("apikey") !== expectedKey) return response({ error: "invalid_api_key" }, 401);
+  const ip = request.headers.get("cf-connecting-ip")?.trim();
+  if (!ip || ip.length > 64 || ip.includes(",")) return response({ error: "trusted_client_ip_unavailable" }, 503);
+
+  const pepper = Deno.env.get("DSEC_POW_PEPPER");
+  const url = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!pepper || pepper.length < 32 || !url || !serviceKey) {
+    return response({ error: "server_configuration_incomplete" }, 503);
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    const raw = await request.text();
+    if (raw.length > 2048) return response({ error: "request_too_large" }, 413);
+    body = JSON.parse(raw);
+  } catch {
+    return response({ error: "invalid_json" }, 400);
+  }
+  if (typeof body.token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(body.token)) {
+    return response({ offer: null });
+  }
+
+  const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+  try {
+    const rateKey = await hmac("claim:" + ip, pepper);
+    const { data: allowed, error: rateError } = await admin.rpc("consume_dsec_rate_limit", {
+      p_rate_key: rateKey, p_limit: 60, p_window_seconds: 3600,
+    });
+    if (rateError) return response({ error: "rate_limit_service_unavailable" }, 503);
+    if (allowed !== true) return response({ error: "rate_limited" }, 429, { "Retry-After": "3600" });
+
+    const blindTokenHash = await hashToken(body.token);
+    const { data: submission, error: submissionError } = await admin
+      .from("campaign_submissions")
+      .select("id,campaign_id,expires_at")
+      .eq("blind_token_hash", blindTokenHash)
+      .gt("expires_at", new Date().toISOString())
+      .maybeSingle();
+    if (submissionError) return response({ error: "offer_lookup_unavailable" }, 503);
+    if (!submission) return response({ offer: null });
+
+    const { data: offer, error: offerError } = await admin
+      .from("token_offers")
+      .select("coupon_code,reward_paise,status,created_at,expires_at")
+      .eq("submission_id", submission.id)
+      .in("status", ["pending", "claimed"])
+      .maybeSingle();
+    if (offerError) return response({ error: "offer_lookup_unavailable" }, 503);
+    if (!offer || (offer.expires_at && new Date(offer.expires_at).getTime() <= Date.now())) {
+      return response({ offer: null });
+    }
+    return response({
+      offer: {
+        coupon_code: offer.coupon_code,
+        reward_paise: offer.reward_paise,
+        status: offer.status,
+        created_at: offer.created_at,
+        expires_at: offer.expires_at,
+      },
+    });
+  } catch {
+    return response({ error: "offer_lookup_unavailable" }, 503);
+  }
+});
