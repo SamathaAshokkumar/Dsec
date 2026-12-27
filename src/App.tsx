@@ -82,6 +82,7 @@ export default function App() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [passphrases, setPassphrases] = useState<Record<string, string>>({});
+  const [confirmPassphrases, setConfirmPassphrases] = useState<Record<string, string>>({});
   const [keyFiles, setKeyFiles] = useState<Record<string, File | null>>({});
   const [inbox, setInbox] = useState<Record<string, InboxItem[]>>({});
   const [offerCodes, setOfferCodes] = useState<Record<string, string>>({});
@@ -195,8 +196,8 @@ export default function App() {
   async function prepareCampaignKey(campaign: Campaign) {
     if (!supabase || !session?.user.id) return;
     const passphrase = passphrases[campaign.id] ?? "";
-    if (passphrase.length < 12) {
-      setNotice("Set a backup passphrase of at least 12 characters. Keep it separate from the downloaded key file.");
+    if (passphrase.length < 12 || passphrase !== (confirmPassphrases[campaign.id] ?? "")) {
+      setNotice("Enter the same backup passphrase twice (at least 12 characters). Keep it separate from the downloaded key file.");
       return;
     }
     setBusy("key:" + campaign.id);
@@ -205,6 +206,10 @@ export default function App() {
       const bundle = await createBrandKeyBackup(campaign.id, passphrase);
       // The backup download is initiated before publishing the public key.
       downloadBackup(bundle.backup, bundle.filename);
+      if (!window.confirm("The encrypted .dsec-key backup download has been started. Save it somewhere safe and keep the passphrase separately. Continue to attach the public key to this draft?")) {
+        setNotice("Public key not attached. Keep the backup only if you plan to retry; this campaign remains a draft.");
+        return;
+      }
       const { data, error } = await supabase.from("campaigns")
         .update({ brand_public_key: bundle.publicKey })
         .eq("id", campaign.id).eq("owner_id", session.user.id).eq("status", "draft")
@@ -393,6 +398,9 @@ export default function App() {
                       <p className="helper">Prepare the campaign's RSA-OAEP-256 keypair. A passphrase-encrypted .dsec-key backup downloads before the public key is attached to this draft.</p>
                       <label>Backup passphrase (minimum 12 characters)
                         <input type="password" autoComplete="new-password" value={passphrases[campaign.id] ?? ""} onChange={(e) => setPassphrases((previous) => ({ ...previous, [campaign.id]: e.target.value }))} />
+                      </label>
+                      <label>Confirm backup passphrase
+                        <input type="password" autoComplete="new-password" value={confirmPassphrases[campaign.id] ?? ""} onChange={(e) => setConfirmPassphrases((previous) => ({ ...previous, [campaign.id]: e.target.value }))} />
                       </label>
                       <button className="primary wide" type="button" disabled={busy === "key:" + campaign.id} onClick={() => void prepareCampaignKey(campaign)}>
                         {busy === "key:" + campaign.id ? "Preparing key and backup…" : "Generate keypair & download backup"}
