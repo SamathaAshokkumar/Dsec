@@ -6,70 +6,66 @@
   <title>Dsec Local Vault</title>
   <style>
     *{box-sizing:border-box}
-    body{margin:0;width:390px;max-height:620px;overflow:auto;background:#0d1725;color:#eff4f8;font:13px system-ui;padding:17px}
-    .brand{font-weight:800;font-size:17px}
-    .mark{background:#b9e884;color:#172217;border-radius:7px;padding:5px 9px;margin-right:9px}
+    body{margin:0;width:390px;max-height:680px;overflow:auto;background:#0d1725;color:#eff4f8;font:13px system-ui;padding:17px}
+    .brand{font-weight:800;font-size:17px}.mark{background:#b9e884;color:#172217;border-radius:7px;padding:5px 9px;margin-right:9px}
     .sub{color:#98a8ba;line-height:1.5;font-size:11px;margin:10px 0 15px}
     .stat{background:#142337;border:1px solid #28384c;border-radius:10px;padding:13px;margin-bottom:12px}
-    .label{font-size:10px;color:#8ea1b5;letter-spacing:.1em}
-    .count{font-size:25px;font-weight:700;margin-top:3px}
-    .row{display:flex;justify-content:space-between;align-items:center;padding:9px 0}
-    .switch{accent-color:#b9e884;width:17px;height:17px}
-    .button{border:0;border-radius:7px;padding:9px 11px;font-weight:700;cursor:pointer;font:inherit}
-    .wide{width:100%;margin-top:7px}
-    .primary{background:#b9e884;color:#172217}
-    .secondary{background:#26384d;color:#e6edf5}
-    .danger{background:#382b32;color:#f0c6bf}
-    button:disabled{opacity:.5;cursor:wait}
-    .status{font-size:11px;color:#c1e99a;min-height:20px;margin-top:9px;line-height:1.45}
-    .section{margin-top:14px;padding-top:13px;border-top:1px solid #26384d}
-    .section h2{font-size:13px;margin:0 0 5px}
-    .campaign{border:1px solid #30445b;background:#122238;border-radius:10px;padding:12px;margin:10px 0}
-    .campaign h3{font-size:14px;margin:0 0 4px}
-    .muted{color:#9baec1;font-size:11px;line-height:1.45}
-    .meta{display:flex;justify-content:space-between;gap:10px;margin:9px 0 7px;font-size:11px}
-    .reward{color:#c1e99a;font-weight:700}
+    .label{font-size:10px;color:#8ea1b5;letter-spacing:.1em}.count{font-size:25px;font-weight:700;margin-top:3px}
+    .row{display:flex;justify-content:space-between;align-items:center;padding:9px 0}.switch{accent-color:#b9e884;width:17px;height:17px}
+    .button{border:0;border-radius:7px;padding:9px 11px;font-weight:700;cursor:pointer;font:inherit}.wide{width:100%;margin-top:7px}
+    .primary{background:#b9e884;color:#172217}.secondary{background:#26384d;color:#e6edf5}.danger{background:#382b32;color:#f0c6bf}
+    button:disabled{opacity:.5;cursor:wait}.status{font-size:11px;color:#c1e99a;min-height:20px;margin-top:9px;line-height:1.45}
+    .tabs{display:flex;gap:7px;margin-top:14px;border-bottom:1px solid #26384d;padding-bottom:9px}
+    .tabs button{flex:1}.tabs button[aria-selected=true]{outline:1px solid #b9e884}
+    .section{margin-top:14px;padding-top:6px}.section h2{font-size:13px;margin:0 0 5px}
+    .campaign,.offer{border:1px solid #30445b;background:#122238;border-radius:10px;padding:12px;margin:10px 0}
+    .campaign h3,.offer h3{font-size:14px;margin:0 0 4px}.muted{color:#9baec1;font-size:11px;line-height:1.45}
+    .meta{display:flex;justify-content:space-between;gap:10px;margin:9px 0 7px;font-size:11px}.reward{color:#c1e99a;font-weight:700}
     .preview-title{font-size:11px;color:#dce7f2;font-weight:700;margin:10px 0 5px}
     pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:210px;overflow:auto;background:#08111e;border:1px solid #26384d;padding:9px;border-radius:7px;font:10px/1.45 ui-monospace,monospace;color:#dbe9f7}
-    .actions{display:flex;gap:7px;margin-top:9px}
-    .actions button{flex:1;font-size:11px}
-    .decision{font-size:11px;color:#c1e99a;line-height:1.45;padding-top:8px}
-    .empty{color:#9baec1;font-size:11px;line-height:1.5;padding:10px 0}
+    .actions{display:flex;gap:7px;margin-top:9px}.actions button{flex:1;font-size:11px}
+    .decision{font-size:11px;color:#c1e99a;line-height:1.45;padding-top:8px}.empty{color:#9baec1;font-size:11px;line-height:1.5;padding:10px 0}
     .footnote{font-size:10px;color:#8093a7;line-height:1.5;margin:12px 0 0}
+    .coupon{font:700 13px ui-monospace,monospace;color:#c1e99a;word-break:break-all;margin:8px 0}
   </style>
 </head>
 <body>
   <div class="brand"><span class="mark">D</span>Dsec Local Vault</div>
-  <p class="sub">Shopping signals stay encrypted on this device. Capture is off until you enable it.</p>
-
+  <p class="sub">Shopping records are encrypted on this device. Capture is off until you enable it.</p>
   <div class="stat">
     <div class="label">ACTIVE ENCRYPTED LOCAL RECORDS</div>
     <div class="count" id="count">—</div>
   </div>
-
   <div class="row">
     <span>Enable local capture</span>
     <input class="switch" type="checkbox" id="enabled" aria-label="Enable local capture">
   </div>
   <p class="sub">Amazon.in and Flipkart search/product page patterns only. Checkout/payment pages are excluded.</p>
 
-  <section class="section" aria-labelledby="campaign-heading">
+  <nav class="tabs" aria-label="Dsec sections">
+    <button class="button secondary" id="tab-campaigns" aria-selected="true">Campaigns</button>
+    <button class="button secondary" id="tab-rewards" aria-selected="false">My Rewards</button>
+  </nav>
+
+  <section class="section" id="campaign-section" aria-labelledby="campaign-heading">
     <div class="row" style="padding-top:0">
-      <div>
-        <h2 id="campaign-heading">Relevant campaigns</h2>
-        <div class="muted">Campaign metadata is fetched; shopping signals are matched locally.</div>
-      </div>
+      <div><h2 id="campaign-heading">Relevant campaigns</h2><div class="muted">Campaign metadata is fetched; matching happens locally.</div></div>
       <button class="button secondary" id="refresh-campaigns">Refresh</button>
     </div>
-    <div id="campaigns" aria-live="polite">
-      <p class="empty">Checking for relevant campaigns…</p>
+    <div id="campaigns" aria-live="polite"><p class="empty">Checking for relevant campaigns…</p></div>
+  </section>
+
+  <section class="section" id="rewards-section" hidden aria-labelledby="rewards-heading">
+    <div class="row" style="padding-top:0">
+      <div><h2 id="rewards-heading">My Rewards</h2><div class="muted">Only tokens stored in your encrypted local vault are checked.</div></div>
+      <button class="button secondary" id="refresh-rewards">Check</button>
     </div>
+    <div id="rewards" aria-live="polite"><p class="empty">Check for offers linked to your submitted campaigns.</p></div>
   </section>
 
   <button class="button danger wide" id="wipe">Wipe local vault</button>
   <div class="status" id="status" role="status"></div>
-  <p class="footnote">Campaign lookup contacts Supabase for campaign metadata and exposes normal connection metadata such as IP address and timing. Shopping records stay local. Approving or blocking is recorded only on this device; no shopping data is uploaded. Listed base rewards are not guaranteed payouts.</p>
-
+  <p class="footnote">Submitting shares only the reviewed preview, encrypted for the brand. The relay processes connection metadata (including IP address and timing) and a token hash. No shopper account, name, or email is requested. Listed base rewards are not guaranteed payouts. Wiping deletes local claim tokens and may permanently remove access to unclaimed rewards.</p>
   <script src="popup.js"></script>
 </body>
 </html>
