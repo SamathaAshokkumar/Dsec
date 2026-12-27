@@ -123,7 +123,11 @@ async function fetchActiveCampaigns() {
   try {
     const response = await fetch(endpoint, {
       method: "GET", cache: "no-store", signal: controller.signal,
-      headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Accept: "application/json" },
+      headers: {
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        Authorization: "Bearer " + SUPABASE_PUBLISHABLE_KEY,
+        Accept: "application/json",
+      },
     });
     if (!response.ok) {
       const detail = (await response.text()).slice(0, 240);
