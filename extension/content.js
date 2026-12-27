@@ -17,8 +17,13 @@
     { match: /book|novel|textbook/, value: "Books" },
   ];
 
-  const text = (selector) =>
-    document.querySelector(selector)?.textContent?.replace(/\s+/g, " ").trim() || "";
+  const text = (selector) => {
+    for (const node of document.querySelectorAll(selector)) {
+      const value = node.textContent?.replace(/\s+/g, " ").trim();
+      if (value) return value;
+    }
+    return "";
+  };
   const meta = (selector) =>
     document.querySelector(selector)?.getAttribute("content")?.trim() || "";
 
@@ -151,10 +156,11 @@
   function capture(intentType, product) {
     const params = new URL(location.href).searchParams;
     const query = params.get(amazon ? "k" : "q") || "";
+    const isSearch = intentType === "SEARCH";
     const signal = {
-      brand: productBrand(product).slice(0, 100),
-      productTitle: pageTitle(product).slice(0, 220),
-      priceBucket: priceBucket(product),
+      brand: isSearch ? "" : productBrand(product).slice(0, 100),
+      productTitle: isSearch ? "" : pageTitle(product).slice(0, 220),
+      priceBucket: isSearch ? "unknown" : priceBucket(product),
       platform: amazon ? "Amazon.in" : "Flipkart",
       intentType,
       dayBucket: new Date().toISOString().slice(0, 10),
