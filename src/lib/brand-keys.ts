@@ -28,6 +28,12 @@ function fromBase64Url(value: string): Uint8Array {
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));
 }
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return buffer;
+}
+
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -74,7 +80,7 @@ async function deriveBackupKey(passphrase: string, salt: Uint8Array): Promise<Cr
     "raw", encoder.encode(passphrase), "PBKDF2", false, ["deriveKey"],
   );
   return crypto.subtle.deriveKey(
-    { name: "PBKDF2", hash: "SHA-256", salt, iterations: ITERATIONS },
+    { name: "PBKDF2", hash: "SHA-256", salt: toArrayBuffer(salt), iterations: ITERATIONS },
     material,
     { name: "AES-GCM", length: 256 },
     false,
@@ -100,7 +106,7 @@ export async function createBrandKeyBackup(
   const backupKey = await deriveBackupKey(passphrase, salt);
   const aad = encoder.encode("dsec-key-backup:v1:" + campaignId);
   const encryptedPrivateKey = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv, additionalData: aad, tagLength: 128 },
+    { name: "AES-GCM", iv: toArrayBuffer(iv), additionalData: toArrayBuffer(aad), tagLength: 128 },
     backupKey,
     privatePkcs8,
   );
@@ -186,7 +192,7 @@ export async function decryptCampaignEnvelope(
   }
   const aesKey = await crypto.subtle.unwrapKey(
     "raw",
-    fromBase64Url(envelope.wrappedKey),
+    toArrayBuffer(fromBase64Url(envelope.wrappedKey)),
     privateKey,
     { name: "RSA-OAEP" },
     { name: "AES-GCM", length: 256 },
@@ -201,7 +207,7 @@ export async function decryptCampaignEnvelope(
       tagLength: 128,
     },
     aesKey,
-    fromBase64Url(envelope.ciphertext),
+    toArrayBuffer(fromBase64Url(envelope.ciphertext)),
   );
   const payload = JSON.parse(new TextDecoder().decode(plaintext));
   if (payload?.schemaVersion !== 1 || payload?.campaignId !== campaignId ||
