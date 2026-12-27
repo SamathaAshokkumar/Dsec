@@ -97,8 +97,8 @@ begin
     raise exception using errcode = '22023', message = 'invalid_pow_challenge';
   end if;
 
-  delete from private.dsec_pow_challenges
-  where expires_at < pg_catalog.now() - interval '1 day';
+  delete from private.dsec_pow_challenges pc
+  where pc.expires_at < pg_catalog.now() - interval '1 day';
 
   if not exists (
     select 1 from public.campaigns c
