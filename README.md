@@ -27,7 +27,7 @@ This first consent UI is local-only: approving does not send the preview, create
 No Edge Function/API currently calls the submission RPCs. The extension does not yet create blind tokens, encrypt slices to a brand public key, submit encrypted slices or poll offers.
 
 ## Not implemented
-A cryptographic blind-signature or unlinkable-token protocol; production campaign activation/review/funding; brand key generation, storage and rotation; campaign matching and consent preview; shopper submissions; brand-side decryption/inbox UI; offer polling/claiming; escrow, a reward ledger or real-money payouts; anti-bot proof, rate limiting or a production fraud system. Do not process real rewards or money using this build. These parts need a separately reviewed cryptographic protocol, abuse controls, compliance review and independent security assessment.
+A cryptographic blind-signature or unlinkable-token protocol; production campaign activation/review/funding; brand key generation, storage and rotation; shopper submissions; a trusted submission relay; brand-side decryption/inbox UI; offer polling/claiming; escrow, a reward ledger or real-money payouts; anti-bot proof, rate limiting or a production fraud system. Do not process real rewards or money using this build. These parts need a separately reviewed cryptographic protocol, abuse controls, compliance review and independent security assessment.
 
 ## Local setup
 1. Install Node.js 22.12+ and npm.
