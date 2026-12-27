@@ -269,9 +269,24 @@ begin
   return v_submission_id;
 exception
   when unique_violation then
+    -- A concurrent exact retry may have inserted the same token and payload
+    -- after our initial lookup. Return its idempotently; reject token reuse
+    -- when the ciphertext differs.
+    select s.id into v_submission_id
+    from public.campaign_submissions s
+    where s.campaign_id = p_campaign_id
+      and s.blind_token_hash = p_blind_token_hash
+      and s.encrypted_slice = p_encrypted_slice
+      and s.expires_at > pg_catalog.now()
+    limit 1;
+
+    if v_submission_id is not null then
+      return v_submission_id;
+    end if;
+
     raise exception using errcode = '23505', message = 'submission_token_already_used';
 end;
-$$;
+$;
 
 revoke all on function public.submit_campaign_submission(uuid, text, text, text, timestamptz)
   from public, anon, authenticated;
