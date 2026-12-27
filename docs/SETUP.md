@@ -12,7 +12,7 @@ Migrations committed in `supabase/migrations/`:
 
 In Supabase Auth settings, allow your local development URL and the deployed Vercel URL as redirect URLs. Configure a reliable SMTP sender before inviting real brand accounts. Leaked-password protection is currently disabled in Auth and should be enabled before onboarding real users.
 
-The relay RPC functions are executable only by `service_role`. Do not expose that key in Vite environment variables or extension files. No Edge Function currently calls the RPCs; the schema is groundwork, not an active shopper submission service.
+The relay RPC functions are executable only by `service_role`. Do not expose that key in Vite environment variables or extension files. No Edge Function currently calls the RPCs; the schema is groundwork, not an active shopper submission service. Submission expiry is recorded, but automated deletion is not configured.
 
 ## Vercel
 Framework: Vite. Build: `npm run build`. Output: `dist`. Node: 22.x.
