@@ -300,24 +300,22 @@ async function submitCampaign(campaignId, expectedSignalIds) {
 async function loadRewards() {
   const rows = await readSecrets();
   const submissions = rows.map((row) => row.value).filter((item) =>
-    item && item.submissionId && typeof item.rawToken === "string");
-  const offers = [];
-  for (const item of submissions.slice(0, 50)) {
-    try {
-      const response = await postFunction("claim-offer", { token: item.rawToken });
-      if (response.offer) {
-        offers.push({
-          campaignId: item.campaignId,
-          campaignName: item.campaignName || "Dsec campaign",
-          submissionId: item.submissionId,
-          offer: response.offer,
-        });
-      }
-    } catch {
-      // One transient lookup failure must not hide the other locally held rewards.
-    }
-  }
-  return offers;
+    item && item.submissionId && typeof item.rawToken === "string").slice(0, 50);
+  if (!submissions.length) return [];
+  const response = await postFunction("claim-offer", {
+    tokens: submissions.map((item) => item.rawToken),
+  });
+  const bySubmission = new Map(submissions.map((item) => [item.submissionId, item]));
+  return (Array.isArray(response.offers) ? response.offers : []).flatMap((offer) => {
+    const local = bySubmission.get(offer.submission_id);
+    if (!local) return [];
+    return [{
+      campaignId: local.campaignId,
+      campaignName: local.campaignName || "Dsec campaign",
+      submissionId: local.submissionId,
+      offer,
+    }];
+  });
 }
 
 chrome.runtime.onInstalled.addListener(() => {
