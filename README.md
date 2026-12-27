@@ -20,7 +20,11 @@ Dsec is an early-stage prototype for privacy-first shopping intent. The browser 
 - Submission expiry is set to 30 days by default, but no scheduled database purge currently deletes expired submissions or offers.
 - `reserve_campaign_slot(...)` is also provided for server-side use, but the combined submission function should be preferred so a failed insert cannot consume a slot.
 
-These tables and functions are database groundwork only. No Edge Function/API currently calls them, and the extension does not yet fetch campaigns, preview/submit slices, create blind tokens or poll offers.
+The extension now fetches active campaign metadata using the public Supabase publishable key and performs category matching against locally decrypted vault records. The popup displays an exact JSON preview containing up to the 10 newest matching records. Allow/Block decisions are stored locally and can be changed later.
+
+This first consent UI is local-only: approving does not send the preview, create a submission or reserve a slot. The extension's campaign metadata request does contact Supabase and therefore exposes normal request metadata such as the user's IP address and request timing to the service provider. Shopping signal contents remain local.
+
+No Edge Function/API currently calls the submission RPCs. The extension does not yet create blind tokens, encrypt slices to a brand public key, submit encrypted slices or poll offers.
 
 ## Not implemented
 A cryptographic blind-signature or unlinkable-token protocol; production campaign activation/review/funding; brand key generation, storage and rotation; campaign matching and consent preview; shopper submissions; brand-side decryption/inbox UI; offer polling/claiming; escrow, a reward ledger or real-money payouts; anti-bot proof, rate limiting or a production fraud system. Do not process real rewards or money using this build. These parts need a separately reviewed cryptographic protocol, abuse controls, compliance review and independent security assessment.
