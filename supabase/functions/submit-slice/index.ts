@@ -210,6 +210,18 @@ async function handleSubmission(admin: RelayClient, body: Record<string, unknown
     return response({ error: "pow_challenge_already_used" }, 409);
   }
 
+  // A campaign-wide sliding window limits distributed attempts that rotate
+  // across many source IPs. This is an additional budget guard, not proof of
+  // human presence. Failed retries count as attempts; keep the cap configurable.
+  const campaignCapRaw = Number(Deno.env.get("DSEC_CAMPAIGN_SUBMISSIONS_PER_HOUR") ?? "25");
+  const campaignCap = Number.isInteger(campaignCapRaw)
+    ? Math.min(1000, Math.max(1, campaignCapRaw))
+    : 25;
+  const campaignRateKey = await fingerprintIp("campaign-global:" + campaignId, pepper);
+  if (!await consumeRateLimit(admin, campaignRateKey, campaignCap, 3600)) {
+    return response({ error: "campaign_hourly_limit_reached" }, 429, { "Retry-After": "3600" });
+  }
+
   const { data: submissionId, error } = await admin.rpc("submit_campaign_submission", {
     p_campaign_id: campaignId,
     p_blind_token_hash: tokenHash,
