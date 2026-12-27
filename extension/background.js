@@ -230,7 +230,7 @@ async function getCampaignMatches() {
       decidedAt: prior?.decidedAt || null,
     });
   }
-  return matches;
+  return { matches, localSignalCount: signals.length };
 }
 
 async function recordCampaignDecision(campaignId, decision) {
@@ -308,7 +308,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
 
     if (message?.type === "DSEC_GET_MATCHES") {
       if (!isExtensionPopup(sender)) return { ok: false, reason: "popup_only" };
-      return { ok: true, matches: await getCampaignMatches() };
+      return { ok: true, ...(await getCampaignMatches()) };
     }
 
     if (message?.type === "DSEC_CAMPAIGN_DECISION") {
