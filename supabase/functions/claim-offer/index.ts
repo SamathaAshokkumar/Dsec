@@ -111,7 +111,8 @@ Deno.serve(async (request: Request) => {
     if (submissionError) return response({ error: "offer_lookup_unavailable" }, 503);
     if (!submissions?.length) return response({ offers: [] });
 
-    const submissionIds = submissions.map((submission) => submission.id);
+    const submissionRows = submissions as Array<{ id: string }>;
+    const submissionIds = submissionRows.map((submission: { id: string }) => submission.id);
     const { data: offers, error: offerError } = await admin
       .from("token_offers")
       .select("submission_id,coupon_code,reward_paise,status,created_at,expires_at")
@@ -120,9 +121,24 @@ Deno.serve(async (request: Request) => {
     if (offerError) return response({ error: "offer_lookup_unavailable" }, 503);
 
     const now = Date.now();
-    const activeOffers = (offers ?? [])
-      .filter((offer) => !offer.expires_at || new Date(offer.expires_at).getTime() > now)
-      .map((offer) => ({
+    const offerRows = (offers ?? []) as Array<{
+      submission_id: string;
+      coupon_code: string | null;
+      reward_paise: number;
+      status: string;
+      created_at: string;
+      expires_at: string | null;
+    }>;
+    const activeOffers = offerRows
+      .filter((offer: { expires_at: string | null }) => !offer.expires_at || new Date(offer.expires_at).getTime() > now)
+      .map((offer: {
+        submission_id: string;
+        coupon_code: string | null;
+        reward_paise: number;
+        status: string;
+        created_at: string;
+        expires_at: string | null;
+      }) => ({
         submission_id: offer.submission_id,
         coupon_code: offer.coupon_code,
         reward_paise: offer.reward_paise,
