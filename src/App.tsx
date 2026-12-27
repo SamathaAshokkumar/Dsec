@@ -14,6 +14,24 @@ const money = (paise: number) => new Intl.NumberFormat("en-IN", {
 
 const emptyForm = { brand_name: "", name: "", target_category: "", reward: "10", slots: "100" };
 
+function canonicalCategory(value: string) {
+  const normalized = value.trim().replace(/\\s+/g, " ").toLowerCase();
+  const rules: Array<[RegExp, string]> = [
+    [/smartphone|mobile phone|mobiles|cell phone/, "Electronics / Smartphones"],
+    [/laptop|notebook|chromebook/, "Electronics / Laptops"],
+    [/headphone|earphone|earbud|speaker|audio|soundbar/, "Electronics / Audio"],
+    [/shoe|footwear|sneaker|sandal|slipper|flip flop/, "Footwear"],
+    [/clothing|apparel|fashion|kurta|shirt|jeans|dress/, "Fashion / Clothing"],
+    [/home|kitchen|cookware|furniture|appliance/, "Home & Kitchen"],
+    [/beauty|personal care|skin care|hair care|cosmetic/, "Beauty & Personal Care"],
+    [/book|novel|textbook/, "Books"],
+  ];
+  for (const [pattern, canonical] of rules) {
+    if (pattern.test(normalized)) return canonical;
+  }
+  return value.trim().replace(/\\s+/g, " ");
+}
+
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [email, setEmail] = useState("");
@@ -82,7 +100,7 @@ export default function App() {
     if (!supabase || !session?.user) return;
     const brandName = form.brand_name.trim();
     const campaignName = form.name.trim();
-    const targetCategory = form.target_category.trim();
+    const targetCategory = canonicalCategory(form.target_category);
     const rupees = Number(form.reward);
     const slots = Number(form.slots);
 
@@ -179,7 +197,12 @@ export default function App() {
               <div className="panel-head"><span className="step">01</span><div><h3>{editingId ? "Edit draft campaign" : "Create a campaign"}</h3><p>{editingId ? "Changes are saved to this draft only." : "New campaigns are saved as drafts."}</p></div></div>
               <label>Brand name<input required maxLength={80} minLength={2} value={form.brand_name} onChange={(e) => setForm({ ...form, brand_name: e.target.value })} placeholder="Northstar Audio" /></label>
               <label>Campaign name<input required maxLength={100} minLength={2} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Wireless audio interest" /></label>
-              <label>Target category<input required maxLength={180} minLength={2} value={form.target_category} onChange={(e) => setForm({ ...form, target_category: e.target.value })} placeholder="Electronics / Audio" /></label>
+              <label>Target category<input list="dsec-categories" required maxLength={180} minLength={2} value={form.target_category} onChange={(e) => setForm({ ...form, target_category: e.target.value })} placeholder="Electronics / Audio" />
+                <datalist id="dsec-categories">
+                  <option value="Electronics / Smartphones" /><option value="Electronics / Laptops" /><option value="Electronics / Audio" />
+                  <option value="Footwear" /><option value="Fashion / Clothing" /><option value="Home & Kitchen" />
+                  <option value="Beauty & Personal Care" /><option value="Books" />
+                </datalist></label>
               <div className="two">
                 <label>Base reward (₹)<input type="number" min="0" max="10000" step=".01" value={form.reward} onChange={(e) => setForm({ ...form, reward: e.target.value })} /></label>
                 <label>Target slots<input type="number" min="1" max="100000" step="1" value={form.slots} onChange={(e) => setForm({ ...form, slots: e.target.value })} /></label>
