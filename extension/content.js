@@ -182,7 +182,7 @@
     const kind = getRouteKind();
     if (kind === "SKIP") return;
     if (kind === "SEARCH") {
-      capture("SEARCH", productData());
+      capture("SEARCH", null);
       return;
     }
 
