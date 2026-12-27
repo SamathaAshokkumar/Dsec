@@ -15,7 +15,7 @@ const money = (paise: number) => new Intl.NumberFormat("en-IN", {
 const emptyForm = { brand_name: "", name: "", target_category: "", reward: "10", slots: "100" };
 
 function canonicalCategory(value: string) {
-  const normalized = value.trim().replace(/\\s+/g, " ").toLowerCase();
+  const normalized = value.trim().replace(/\s+/g, " ").toLowerCase();
   const rules: Array<[RegExp, string]> = [
     [/smartphone|mobile phone|mobiles|cell phone/, "Electronics / Smartphones"],
     [/laptop|notebook|chromebook/, "Electronics / Laptops"],
@@ -29,7 +29,7 @@ function canonicalCategory(value: string) {
   for (const [pattern, canonical] of rules) {
     if (pattern.test(normalized)) return canonical;
   }
-  return value.trim().replace(/\\s+/g, " ");
+  return value.trim().replace(/\s+/g, " ");
 }
 
 export default function App() {
