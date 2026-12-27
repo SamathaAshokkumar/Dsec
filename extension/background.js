@@ -260,7 +260,6 @@ async function submitCampaign(campaignId, expectedSignalIds) {
       schemaVersion: 1,
       campaignId,
       category: current.campaign.category,
-      raw_token: rawToken,
       records: current.preview.signals,
     };
     const encryptedSlice = await encryptCampaignSlice(current.campaign.brandPublicKey, campaignId, payload);
